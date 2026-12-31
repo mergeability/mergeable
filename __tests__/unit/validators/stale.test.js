@@ -184,6 +184,25 @@ test('will set the issues and pulls even when unsupported type is set', async ()
   expect(results.schedule.pulls).toBeDefined()
 })
 
+test.each([
+  { type: 'pull_request', query: 'type:pr' },
+  { type: 'issues', query: 'type:issue' },
+  { type: 'pull_request, issues', query: '' },
+  { type: 'issues,pull_request', query: '' }
+])('will search for the correct types when type is the string "$type"', async ({ type, query }) => {
+  const stale = new Stale()
+  const context = createMockContext([
+    { number: 1 },
+    { number: 2, pull_request: {} }
+  ])
+
+  const results = await stale.processValidate(context, { do: 'stale', days: 10, type })
+  const calls = context.octokit.search.issuesAndPullRequests.mock.calls
+  expect(calls.length).toBe(1)
+  expect((calls[0][0].q.match(/type:\S*/g) || []).join(' ')).toBe(query)
+  expect(results.status).toBe('pass')
+})
+
 test('will set the issues and pulls correctly when type is issue only', async () => {
   const settings = {
     do: 'stale',
